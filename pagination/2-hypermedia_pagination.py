@@ -2,17 +2,18 @@
 """Hypermedia pagination module."""
 import csv
 import math
-from typing import List, Tuple, Dict
+from typing import Dict, List, Tuple
 
 
 def index_range(page: int, page_size: int) -> Tuple[int, int]:
-    """Return the start and end indexes."""
-    return ((page - 1) * page_size, page * page_size)
+    """Return a tuple of start and end indexes for the given page."""
+    start = (page - 1) * page_size
+    return (start, start + page_size)
 
 
 class Server:
-    """Server for paginating a database of popular baby names."""
-
+    """Server class to paginate a database of popular baby names.
+    """
     DATA_FILE = "Popular_Baby_Names.csv"
 
     def __init__(self):
@@ -20,33 +21,32 @@ class Server:
         self.__dataset = None
 
     def dataset(self) -> List[List]:
-        """Return the cached dataset."""
+        """Cached dataset
+        """
         if self.__dataset is None:
             with open(self.DATA_FILE) as f:
                 reader = csv.reader(f)
-                self.__dataset = list(reader)[1:]
+                dataset = [row for row in reader]
+            self.__dataset = dataset[1:]
+
         return self.__dataset
 
-    def get_page(self, page: int = 1,
-                 page_size: int = 10) -> List[List]:
-        """Return the requested page."""
-        assert type(page) is int and page > 0
-        assert type(page_size) is int and page_size > 0
-
+    def get_page(self, page: int = 1, page_size: int = 10) -> List[List]:
+        """Return the requested page of the dataset."""
+        assert isinstance(page, int) and page > 0
+        assert isinstance(page_size, int) and page_size > 0
         start, end = index_range(page, page_size)
         return self.dataset()[start:end]
 
-    def get_hyper(self, page: int = 1,
-                  page_size: int = 10) -> Dict:
-        """Return pagination data and metadata."""
+    def get_hyper(self, page: int = 1, page_size: int = 10) -> Dict:
+        """Return a dictionary with hypermedia pagination details."""
         data = self.get_page(page, page_size)
         total_pages = math.ceil(len(self.dataset()) / page_size)
-
         return {
-            "page_size": len(data),
-            "page": page,
-            "data": data,
-            "next_page": page + 1 if page < total_pages else None,
-            "prev_page": page - 1 if page > 1 else None,
-            "total_pages": total_pages
+            'page_size': len(data),
+            'page': page,
+            'data': data,
+            'next_page': page + 1 if page < total_pages else None,
+            'prev_page': page - 1 if page > 1 else None,
+            'total_pages': total_pages
         }
