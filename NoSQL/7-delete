@@ -1,2 +1,2 @@
-// Deletes matching documents
-db.school.remove({name: "Holberton school"})
+// Deletes all documents matching a name
+db.school.deleteMany({name: "Holberton school"})
