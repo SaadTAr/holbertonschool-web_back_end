@@ -1,21 +1,17 @@
 #!/usr/bin/env python3
-"""Measure the runtime of async comprehensions."""
+"""Measure the runtime of four parallel async comprehensions."""
 
 import asyncio
-from time import perf_counter
+import time
 
-async_comprehension = __import__(
-    '1-async_comprehension'
-).async_comprehension
+async_comprehension = __import__('1-async_comprehension').async_comprehension
 
 
 async def measure_runtime() -> float:
-    """Execute async_comprehension four times in parallel."""
-    start = perf_counter()
-
-    await asyncio.gather(
-        *(async_comprehension() for _ in range(4))
-    )
-
-    end = perf_counter()
-    return end - start
+    """
+    Execute async_comprehension four times in parallel with
+    asyncio.gather and return the total runtime in seconds.
+    """
+    start = time.perf_counter()
+    await asyncio.gather(*(async_comprehension() for _ in range(4)))
+    return time.perf_counter() - start
