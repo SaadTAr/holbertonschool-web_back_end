@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Deletion-resilient hypermedia pagination module."""
-
 import csv
-from typing import Dict, List
+from typing import List, Dict
 
 
 class Server:
-    """Server class to paginate a database of popular baby names."""
+    """Server supporting deletion-resilient pagination."""
 
     DATA_FILE = "Popular_Baby_Names.csv"
 
@@ -16,51 +15,40 @@ class Server:
         self.__indexed_dataset = None
 
     def dataset(self) -> List[List]:
-        """Return cached dataset."""
+        """Return the cached dataset."""
         if self.__dataset is None:
             with open(self.DATA_FILE) as f:
                 reader = csv.reader(f)
-                dataset = [row for row in reader]
-            self.__dataset = dataset[1:]
-
+                self.__dataset = list(reader)[1:]
         return self.__dataset
 
     def indexed_dataset(self) -> Dict[int, List]:
-        """Return dataset indexed by sorting position."""
+        """Return the indexed dataset."""
         if self.__indexed_dataset is None:
-            dataset = self.dataset()
             self.__indexed_dataset = {
-                i: dataset[i] for i in range(len(dataset))
+                i: row for i, row in enumerate(self.dataset())
             }
-
         return self.__indexed_dataset
 
-    def get_hyper_index(
-        self,
-        index: int = None,
-        page_size: int = 10
-    ) -> Dict:
-        """Return deletion-resilient pagination data."""
-        assert isinstance(index, int)
-        assert isinstance(page_size, int)
-        assert index >= 0
-        assert index < len(self.indexed_dataset())
-        assert page_size > 0
+    def get_hyper_index(self, index: int = None,
+                        page_size: int = 10) -> Dict:
+        """Return a page while skipping deleted records."""
+        dataset = self.indexed_dataset()
+        assert type(index) is int
+        assert 0 <= index < len(self.dataset())
 
-        indexed_data = self.indexed_dataset()
         data = []
-        next_index = index
+        current = index
+        total = len(self.dataset())
 
-        for _ in range(page_size):
-            while next_index not in indexed_data:
-                next_index += 1
-
-            data.append(indexed_data[next_index])
-            next_index += 1
+        while len(data) < page_size and current < total:
+            if current in dataset:
+                data.append(dataset[current])
+            current += 1
 
         return {
             "index": index,
-            "data": data,
+            "next_index": current,
             "page_size": page_size,
-            "next_index": next_index
+            "data": data
         }

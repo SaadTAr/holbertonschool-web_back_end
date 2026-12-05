@@ -1,20 +1,17 @@
 #!/usr/bin/env python3
 """Hypermedia pagination module."""
-
 import csv
 import math
-from typing import Dict, List, Tuple
+from typing import List, Tuple, Dict
 
 
 def index_range(page: int, page_size: int) -> Tuple[int, int]:
-    """Return start and end indexes for pagination."""
-    start = (page - 1) * page_size
-    end = page * page_size
-    return (start, end)
+    """Return the start and end indexes."""
+    return ((page - 1) * page_size, page * page_size)
 
 
 class Server:
-    """Server class to paginate a database of popular baby names."""
+    """Server for paginating a database of popular baby names."""
 
     DATA_FILE = "Popular_Baby_Names.csv"
 
@@ -23,37 +20,25 @@ class Server:
         self.__dataset = None
 
     def dataset(self) -> List[List]:
-        """Return cached dataset."""
+        """Return the cached dataset."""
         if self.__dataset is None:
             with open(self.DATA_FILE) as f:
                 reader = csv.reader(f)
-                dataset = [row for row in reader]
-            self.__dataset = dataset[1:]
-
+                self.__dataset = list(reader)[1:]
         return self.__dataset
 
-    def get_page(
-        self,
-        page: int = 1,
-        page_size: int = 10
-    ) -> List[List]:
-        """Return the requested page of the dataset."""
-        assert isinstance(page, int) and page > 0
-        assert isinstance(page_size, int) and page_size > 0
+    def get_page(self, page: int = 1,
+                 page_size: int = 10) -> List[List]:
+        """Return the requested page."""
+        assert type(page) is int and page > 0
+        assert type(page_size) is int and page_size > 0
 
         start, end = index_range(page, page_size)
-
-        if start >= len(self.dataset()):
-            return []
-
         return self.dataset()[start:end]
 
-    def get_hyper(
-        self,
-        page: int = 1,
-        page_size: int = 10
-    ) -> Dict:
-        """Return pagination data with hypermedia metadata."""
+    def get_hyper(self, page: int = 1,
+                  page_size: int = 10) -> Dict:
+        """Return pagination data and metadata."""
         data = self.get_page(page, page_size)
         total_pages = math.ceil(len(self.dataset()) / page_size)
 
